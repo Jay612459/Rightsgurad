@@ -1,37 +1,53 @@
-import { useMemo, useState } from "react";
-import { analyze } from "./api.js";
+import { useEffect, useMemo, useState } from "react";
+import { analyze, translate } from "./api.js";
 import { findQuote } from "./highlight.js";
-import { SAMPLE_TEXT, demoAnalyze } from "./demo.js";
+import { SAMPLE_TEXT, demoAnalyze, demoTranslate } from "./demo.js";
 import UploadPanel from "./components/UploadPanel.jsx";
 import DocumentViewer from "./components/DocumentViewer.jsx";
 import ClauseList from "./components/ClauseList.jsx";
+import ChatPanel from "./components/ChatPanel.jsx";
 
 export default function App() {
   const [text, setText] = useState("");
   const [language, setLanguage] = useState("English");
+  const [resultLang, setResultLang] = useState("English");
   const [clauses, setClauses] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [active, setActive] = useState(null);
   const [demo, setDemo] = useState(true);
+  const [mode, setMode] = useState("original");
+  const [translation, setTranslation] = useState(null);
+  const [tState, setTState] = useState("idle");
 
-  const matches = useMemo(
-    () => (clauses || []).map((c) => findQuote(text, c.quote)),
-    [clauses, text]
-  );
+  const matches = useMemo(() => (clauses || []).map((c) => findQuote(text, c.quote)), [clauses, text]);
 
   async function onAnalyze() {
     setLoading(true);
     setError("");
     try {
-      setClauses(demo ? await demoAnalyze(language) : await analyze(text, language));
+      const result = demo ? await demoAnalyze(language) : await analyze(text, language);
+      setClauses(result);
+      setResultLang(language);
       setActive(null);
+      setMode("original");
+      setTranslation(null);
+      setTState("idle");
     } catch (e) {
       setError(e.message);
     } finally {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (!clauses || mode === "original" || tState !== "idle") return;
+    if (resultLang === "English") return setTState("none");
+    setTState("loading");
+    (demo ? demoTranslate(resultLang, text) : translate(text, resultLang))
+      .then((t) => (t ? (setTranslation(t), setTState("done")) : setTState("none")))
+      .catch(() => setTState("error"));
+  }, [clauses, mode, tState, resultLang, demo, text]);
 
   return (
     <>
@@ -47,42 +63,38 @@ export default function App() {
         This is not legal advice. For decisions about your case, talk to a licensed attorney or a legal aid organization.
       </div>
       <main>
-        <section aria-labelledby="doc-h">
+        <section aria-labelledby="doc-h" className={mode === "side" ? "wide" : ""}>
           <h2 id="doc-h">Agreement</h2>
           {clauses ? (
             <DocumentViewer
-              text={text}
-              clauses={clauses}
-              matches={matches}
-              active={active}
-              onSelect={setActive}
-              onEdit={() => setClauses(null)}
+              text={text} clauses={clauses} matches={matches} active={active}
+              onSelect={setActive} onEdit={() => setClauses(null)}
+              mode={mode} onMode={setMode} translation={translation} tState={tState} resultLang={resultLang}
             />
           ) : (
             <UploadPanel
-              text={text}
-              setText={setText}
-              language={language}
-              setLanguage={setLanguage}
-              onAnalyze={onAnalyze}
-              loading={loading}
-              onSample={() => setText(SAMPLE_TEXT)}
-              demo={demo}
+              text={text} setText={setText} language={language} setLanguage={setLanguage}
+              onAnalyze={onAnalyze} loading={loading}
+              onSample={() => setText(SAMPLE_TEXT)} demo={demo}
             />
           )}
           {error && <p className="error" role="alert">{error}</p>}
         </section>
-        <section aria-labelledby="cl-h">
+        <section aria-labelledby="cl-h" className={mode === "side" ? "wide" : ""}>
           <h2 id="cl-h">Key clauses</h2>
           {clauses ? (
             clauses.length ? (
-              <ClauseList clauses={clauses} matches={matches} active={active} onSelect={setActive} language={language} />
+              <ClauseList clauses={clauses} matches={matches} active={active} onSelect={setActive} language={resultLang} />
             ) : (
               <p className="empty">No key clauses found in this text.</p>
             )
           ) : (
             <p className="empty">Analyze an agreement to see its key clauses here, highest risk first. Select one to find it in the document.</p>
           )}
+        </section>
+        <section aria-labelledby="chat-h" className="wide">
+          <h2 id="chat-h">Ask about your rights</h2>
+          <ChatPanel language={language} demo={demo} />
         </section>
       </main>
     </>

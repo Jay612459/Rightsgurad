@@ -76,3 +76,70 @@ export function demoAnalyze(language) {
     )
   );
 }
+
+// ---------- Translation demo (Spanish only, sample NDA only) ----------
+const SAMPLE_ES = `ACUERDO MUTUO DE CONFIDENCIALIDAD
+
+Este Acuerdo se celebra entre Northwind Labs Inc. ("la Empresa") y el empleado que firma abajo ("el Empleado").
+
+1. Información confidencial. El Empleado se compromete a mantener confidencial toda la información que conozca durante su empleo, incluidos planes de negocio, listas de clientes y cualquier información que no sea pública, por un período indefinido.
+
+2. No competencia. Durante 24 meses después de terminar el empleo, el Empleado no trabajará para, asesorará ni tendrá participación en ningún negocio que compita con la Empresa en ninguna parte de los Estados Unidos.
+
+3. Plazo y renovación. Este Acuerdo comienza en la fecha de la firma y se renueva automáticamente cada año, a menos que el Empleado avise por escrito con al menos 90 días de anticipación a la fecha de renovación.
+
+4. Daños liquidados. Si el Empleado incumple este Acuerdo, deberá pagar a la Empresa $50,000 por cada incumplimiento, más los honorarios legales de la Empresa.
+
+5. Propiedad intelectual. El Empleado cede a la Empresa todas las invenciones e ideas creadas durante el empleo, incluidas las realizadas fuera del horario de trabajo con equipo personal.
+
+6. Ley aplicable y arbitraje. Cualquier disputa se resolverá mediante arbitraje vinculante en Delaware, y el Empleado renuncia al derecho a un juicio con jurado o a una demanda colectiva.
+
+7. Autorización de trabajo. Este Acuerdo no garantiza la continuidad del empleo ni el patrocinio de ninguna visa o autorización de trabajo.`;
+
+// Returns the translated text, or null when demo mode has no translation for this input.
+export function demoTranslate(language, text) {
+  return new Promise((resolve) =>
+    setTimeout(() => resolve(language === "Spanish" && text === SAMPLE_TEXT ? SAMPLE_ES : null), 500)
+  );
+}
+
+// ---------- Chat demo ----------
+// These are SAMPLE answers to show the layout. The real back end should answer
+// only from retrieved official sources and return the same shape.
+const LEGAL_AID = [
+  { title: "Immigration Advocates Network legal directory", url: "https://www.immigrationadvocates.org/nonprofit/legaldirectory/", date: "" },
+  { title: "LawHelp.org", url: "https://www.lawhelp.org", date: "" },
+];
+
+const ANSWERS = [
+  {
+    match: /off.?campus|work|f-?1|cpt|opt/i,
+    en: "In general, F-1 students need specific authorization to work, and the type of work and hours are limited. Rules differ for on-campus work, CPT, and OPT. Before accepting any job, ask your school's designated school official (DSO) what applies to you.",
+    es: "En general, los estudiantes F-1 necesitan autorización específica para trabajar, y el tipo de trabajo y las horas son limitados. Las reglas cambian para trabajo en el campus, CPT y OPT. Antes de aceptar un empleo, pregunta a tu funcionario escolar designado (DSO) qué aplica a ti.",
+    sources: [
+      { title: "Study in the States (DHS): working in the U.S.", url: "https://studyinthestates.dhs.gov", date: "Demo data" },
+      { title: "USCIS: students and employment", url: "https://www.uscis.gov", date: "Demo data" },
+    ],
+  },
+  {
+    match: /pressure|sign|forced|deadline|today/i,
+    en: "You can ask for time to read the agreement, request a copy, and ask what each clause means before you sign. If someone insists you sign immediately, treat that as a reason to slow down. Talk to your school's international office or a legal aid organization first.",
+    es: "Puedes pedir tiempo para leer el acuerdo, solicitar una copia y preguntar qué significa cada cláusula antes de firmar. Si alguien insiste en que firmes de inmediato, es una razón para ir más despacio. Habla primero con la oficina internacional de tu escuela o con una organización de ayuda legal.",
+    sources: [{ title: "Immigration Advocates Network legal directory", url: "https://www.immigrationadvocates.org/nonprofit/legaldirectory/", date: "Demo data" }],
+  },
+];
+
+export function demoChat(question, language) {
+  const hit = ANSWERS.find((a) => a.match.test(question));
+  const key = language === "Spanish" ? "es" : "en";
+  const unsure = {
+    answer: language === "Spanish"
+      ? "No estoy seguro de esto. Las reglas pueden depender del estado y de los detalles de tu caso. Una organización de ayuda legal o un abogado con licencia puede revisarlo contigo."
+      : "I'm not sure about this. The answer can depend on your state and the details of your case. A legal aid organization or a licensed attorney can review it with you.",
+    sources: LEGAL_AID.map((s) => ({ ...s, date: "Demo data" })),
+    confident: false,
+  };
+  return new Promise((resolve) =>
+    setTimeout(() => resolve(hit ? { answer: hit[key], sources: hit.sources, confident: true } : unsure), 700)
+  );
+}
