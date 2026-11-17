@@ -3,3 +3,5 @@ uvicorn
 anthropic
 pydantic
 python-dotenv
+pypdf
+python-multipart
