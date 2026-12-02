@@ -1,7 +1,7 @@
 fastapi
 uvicorn
-anthropic
+google-genai
 pydantic
 python-dotenv
-pypdf
 python-multipart
+pypdf>=5,<8

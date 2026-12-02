@@ -1,0 +1,35 @@
+[
+  {
+    "id": "dhs-form-i20-employment",
+    "title": "Form I-20: Certificate of Eligibility for Nonimmigrant Student Status (student instructions)",
+    "url": "https://studyinthestates.dhs.gov/assets/sample_formi20.pdf#page=3",
+    "publisher": "U.S. Department of Homeland Security, U.S. Immigration and Customs Enforcement",
+    "publication_or_updated_date": "ICE Form I-20 dated 2025-11-30",
+    "date_checked": "2026-12-01",
+    "topics": ["f1_employment", "signing_general"],
+    "scope": "F-1 student employment instructions and signing the Form I-20 itself",
+    "reviewed_text": "The Form I-20 instructions state that unlawful employment in the United States is a reason for terminating F-1 status and deporting the student. They state that a student may be employed on campus at the school. Off-campus curricular practical training (CPT) requires written permission from the designated school official (DSO). The form says a student may apply to USCIS for off-campus employment authorization in three circumstances: employment with an international organization, severe and unexpected economic hardship, and optional practical training (OPT) related to the degree. It states: 'You must have written authorization from USCIS before you begin work. Contact your DSO for details.' The instructions also say to read and understand the terms and conditions concerning admission and stay before signing the Form I-20 student attestation."
+  },
+  {
+    "id": "ftc-home-improvement-signing",
+    "title": "How To Avoid a Home Improvement Scam",
+    "url": "https://consumer.ftc.gov/articles/how-avoid-home-improvement-scam",
+    "publisher": "Federal Trade Commission, Consumer Advice",
+    "publication_or_updated_date": null,
+    "date_checked": "2026-12-01",
+    "topics": ["pressure_to_sign"],
+    "scope": "Consumer advice about home-improvement projects and contractor documents; it does not address employment agreements or determine whether pressure is unlawful",
+    "reviewed_text": "The FTC advises consumers: 'Don’t sign a document you haven’t read, is in a language you don’t understand, or that has blank spaces.' The page says that, depending on where a person lives and what they are buying, they may be entitled to a copy of a contract in a language other than English. It also says: 'Don’t let anyone pressure you into signing any document.' This advice appears in the page's home-improvement and contractor-scam context."
+  },
+  {
+    "id": "ftc-noncompete-rule-status",
+    "title": "Noncompete Rule",
+    "url": "https://www.ftc.gov/legal-library/browse/rules/noncompete-rule",
+    "publisher": "Federal Trade Commission",
+    "publication_or_updated_date": "Rule updated 2026-02-12",
+    "date_checked": "2026-12-01",
+    "topics": ["noncompete_federal_status"],
+    "scope": "Status of the FTC's federal Noncompete Rule only; no state-specific enforceability guidance",
+    "reviewed_text": "The FTC page states: 'The Noncompete Rule is not in effect and it is not enforceable.' It says a district court issued an order stopping the FTC from enforcing the rule on August 20, 2024; the FTC appealed on October 18, 2024; and on September 5, 2025 the FTC took steps to dismiss its appeal in the Fifth Circuit. This source reports the status of that FTC rule and does not answer whether a particular non-compete clause is enforceable under a state's law."
+  }
+]
