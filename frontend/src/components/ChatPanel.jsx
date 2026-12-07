@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { chat } from "../api.js";
 import { demoChat } from "../demo.js";
+import { parseAnswer } from "../format.js";
 import Icon from "./Icons.jsx";
 import { LogoMark } from "./Logo.jsx";
 
@@ -109,7 +110,16 @@ export default function ChatPanel({ language, demo, document: doc, onCite }) {
                 {!m.failed && <span className={badge(m)[0]}>{badge(m)[1]}</span>}
               </div>
             )}
-            <p>{m.text}</p>
+            {parseAnswer(m.text).map((para, pi) => (
+              <p key={pi}>
+                {para.map((line, li) => (
+                  <span key={li}>
+                    {li > 0 && <br />}
+                    {line.map((seg, si) => (seg.bold ? <strong key={si}>{seg.text}</strong> : seg.text))}
+                  </span>
+                ))}
+              </p>
+            ))}
             {m.sources?.length > 0 && (
               <div className="refs">
                 <p className="refs-label">References</p>
