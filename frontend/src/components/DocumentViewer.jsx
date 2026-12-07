@@ -1,77 +1,113 @@
 import { useEffect, useMemo } from "react";
-import { buildSegments } from "../highlight.js";
+import { buildSegments, withPageMarks } from "../highlight.js";
+import Icon from "./Icons.jsx";
+import { LANGUAGES } from "./UploadPanel.jsx";
 
 const RTL = ["Arabic", "Urdu", "Hebrew"];
 const MODES = [["original", "Original"], ["translation", "Translation"], ["side", "Side by side"]];
 
 export default function DocumentViewer({
-  text, clauses, matches, active, onSelect, onEdit,
-  mode, onMode, translation, tState, resultLang,
+  doc, clauses, matches, active, onSelect, mode, onMode, translation, tState, resultLang,
+  focus, miss, error, language, setLanguage, onAnalyze, loading, paneRef,
 }) {
-  const segments = useMemo(() => buildSegments(text, matches), [text, matches]);
+  const analyzed = Boolean(clauses);
+  const text = doc.text;
+
+  const segments = useMemo(() => {
+    const ranges = analyzed ? matches.map((m, i) => (m ? { ...m, i } : null)).filter(Boolean) : [];
+    const f = focus ? { start: focus.start, end: focus.end, kind: "cite" } : null;
+    const kept = f ? ranges.filter((r) => r.end <= f.start || r.start >= f.end) : ranges;
+    return withPageMarks(buildSegments(text, f ? [...kept, f] : kept), doc.pageStarts);
+  }, [text, matches, analyzed, focus, doc.pageStarts]);
 
   useEffect(() => {
     if (active == null) return;
     document.getElementById(`hl-${active}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [active, mode]);
 
+  useEffect(() => {
+    if (!focus) return;
+    document.getElementById("cite-hit")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [focus?.nonce]);
+
   const original = (
-    <div className="viewer" aria-label="Original agreement with highlighted clauses">
-      {segments.map((s, k) =>
-        s.i == null ? (
-          <span key={k}>{s.text}</span>
-        ) : (
+    <div className="paper" tabIndex={0} aria-label="Original agreement">
+      {segments.map((s, k) => {
+        if (s.page) return <div key={k} className="pagemark"><span>Page {s.page}</span></div>;
+        if (s.kind === "cite")
+          return <mark key={k} id={s.cont ? undefined : "cite-hit"} className="hl cite">{s.text}</mark>;
+        if (s.i == null) return <span key={k}>{s.text}</span>;
+        return (
           <mark
-            key={k}
-            id={`hl-${s.i}`}
+            key={k} id={s.cont ? undefined : `hl-${s.i}`} tabIndex={0}
             className={`hl ${clauses[s.i].risk || "low"} ${active === s.i ? "active" : ""}`}
             onClick={() => onSelect(s.i)}
-            tabIndex={0}
             onKeyDown={(e) => e.key === "Enter" && onSelect(s.i)}
           >
             {s.text}
           </mark>
-        )
-      )}
+        );
+      })}
     </div>
   );
 
   let translated;
-  if (tState === "loading") translated = <p className="empty">Translating...</p>;
+  if (tState === "loading") translated = <div className="paper"><p className="empty">Translating...</p></div>;
   else if (tState === "none")
     translated = (
-      <p className="empty">
+      <div className="paper"><p className="empty">
         {resultLang === "English"
-          ? "Choose a language other than English to see a translation."
-          : "Demo mode only translates the sample NDA into Spanish. Turn off demo mode to use the back end."}
-      </p>
+          ? "Choose a language other than English and analyze again to see a translation."
+          : "Demo mode only translates the sample NDA into Spanish. Switch to Live to translate your own document."}
+      </p></div>
     );
-  else if (tState === "error") translated = <p className="error">The translation failed. Try again.</p>;
+  else if (tState === "error") translated = <div className="paper"><p className="error">The translation failed. Try again.</p></div>;
   else
     translated = (
-      <div className="viewer translated" dir={RTL.includes(resultLang) ? "rtl" : "ltr"} aria-label="Translated agreement">
+      <div className="paper translated" dir={RTL.includes(resultLang) ? "rtl" : "ltr"} aria-label="Translated agreement">
         {translation}
       </div>
     );
 
+  const pages = doc.pageStarts.length;
+  const meta = [pages > 1 ? `${pages} pages` : null, `${text.length.toLocaleString()} characters`].filter(Boolean).join(" · ");
+
   return (
-    <div className="viewer-wrap">
-      <div className="tabs" role="group" aria-label="Document view">
-        {MODES.map(([id, label]) => (
-          <button key={id} className={mode === id ? "chip on" : "chip"} onClick={() => onMode(id)}>
-            {label}
+    <section className="pane doc-pane" ref={paneRef} aria-label="Document">
+      <div className="doc-toolbar">
+        <div className="filechip">
+          <Icon name="file" />
+          <strong title={doc.name}>{doc.name}</strong>
+          <span className="muted">{meta}</span>
+        </div>
+        <div className="doc-controls">
+          <label htmlFor="lang">Explain in</label>
+          <select id="lang" value={language} onChange={(e) => setLanguage(e.target.value)}>
+            {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
+          </select>
+          <button className="btn primary" onClick={onAnalyze} disabled={loading || text.trim().length < 50}>
+            {loading ? "Analyzing..." : analyzed ? "Analyze again" : "Analyze agreement"}
           </button>
-        ))}
+        </div>
       </div>
-      {mode === "original" && original}
-      {mode === "translation" && translated}
-      {mode === "side" && (
-        <div className="split">
-          <div><h3>Original</h3>{original}</div>
-          <div><h3>{resultLang}</h3>{translated}</div>
+      {error && <p className="error banner-msg" role="alert">{error}</p>}
+      {analyzed && language !== resultLang && (
+        <p className="hint banner-msg">The language changed. Choose Analyze again to update the explanations.</p>
+      )}
+      {analyzed && (
+        <div className="pillbar" role="group" aria-label="Document view">
+          {MODES.map(([id, label]) => (
+            <button key={id} className={mode === id ? "chip on" : "chip"} aria-pressed={mode === id} onClick={() => onMode(id)}>{label}</button>
+          ))}
         </div>
       )}
-      <button className="link" onClick={onEdit}>Edit or replace the text</button>
-    </div>
+      {miss && <p className="hint banner-msg" role="status">{miss}</p>}
+      {mode === "side" && analyzed ? (
+        <div className="split">
+          <div className="split-col"><h3>Original</h3>{original}</div>
+          <div className="split-col"><h3>{resultLang}</h3>{translated}</div>
+        </div>
+      ) : mode === "translation" && analyzed ? translated : original}
+    </section>
   );
 }
