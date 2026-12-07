@@ -80,3 +80,8 @@ blockquote { margin: 0; padding-inline-start: 10px; border-inline-start: 3px sol
 .ask { display: flex; gap: 8px; }
 .ask input { flex: 1; padding: 8px 12px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
 .ask button.primary { margin-left: 0; }
+.docchip { padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.source-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.source-pick .hint { flex-basis: 100%; margin: 0; }
+.msg.failed { border-color: var(--high); }
+.conn .link { margin-top: 0; }
