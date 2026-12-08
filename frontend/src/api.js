@@ -56,6 +56,11 @@ export async function translate(text, language) {
   return (await postJson("/translate", { text, language })).translation || null;
 }
 
+// POST /revise {text, instruction, language} -> {revision}
+export async function revise(text, instruction, language) {
+  return (await postJson("/revise", { text, instruction, language })).revision || null;
+}
+
 // POST /chat -> {answer, sources: [{title, url, date}], confident}
 // doc = { text, pdf }:
 //   pdf  -> multipart form data (question, language, document_pdf). The browser sets the

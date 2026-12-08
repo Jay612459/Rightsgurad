@@ -3,7 +3,7 @@ import { buildSegments, withPageMarks } from "../highlight.js";
 import Icon from "./Icons.jsx";
 import { LANGUAGES } from "./UploadPanel.jsx";
 
-const RTL = ["Arabic", "Urdu", "Hebrew"];
+const RTL = ["ar", "ur", "iw", "fa", "ps", "dv", "ug"];
 const MODES = [["original", "Original"], ["translation", "Translation"], ["side", "Side by side"]];
 
 export default function DocumentViewer({
@@ -56,9 +56,9 @@ export default function DocumentViewer({
   else if (tState === "none")
     translated = (
       <div className="paper"><p className="empty">
-        {resultLang === "English"
+        {resultLang === "en"
           ? "Choose a language other than English and analyze again to see a translation."
-          : "Demo mode only translates the sample NDA into Spanish. Switch to Live to translate your own document."}
+          : "Demo mode only includes a Spanish sample translation. Switch to Live for this language."}
       </p></div>
     );
   else if (tState === "error") translated = <div className="paper"><p className="error">The translation failed. Try again.</p></div>;
@@ -83,7 +83,7 @@ export default function DocumentViewer({
         <div className="doc-controls">
           <label htmlFor="lang">Explain in</label>
           <select id="lang" value={language} onChange={(e) => setLanguage(e.target.value)}>
-            {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
+            {LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
           </select>
           <button className="btn primary" onClick={onAnalyze} disabled={loading || text.trim().length < 50}>
             {loading ? "Analyzing..." : analyzed ? "Analyze again" : "Analyze agreement"}
@@ -105,7 +105,7 @@ export default function DocumentViewer({
       {mode === "side" && analyzed ? (
         <div className="split">
           <div className="split-col"><h3>Original</h3>{original}</div>
-          <div className="split-col"><h3>{resultLang}</h3>{translated}</div>
+          <div className="split-col"><h3>{LANGUAGES.find(([code]) => code === resultLang)?.[1] || resultLang}</h3>{translated}</div>
         </div>
       ) : mode === "translation" && analyzed ? translated : original}
     </section>

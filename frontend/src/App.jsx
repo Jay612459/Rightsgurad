@@ -8,6 +8,7 @@ import UploadPanel from "./components/UploadPanel.jsx";
 import DocumentViewer from "./components/DocumentViewer.jsx";
 import ClauseList from "./components/ClauseList.jsx";
 import ChatPanel from "./components/ChatPanel.jsx";
+import RevisionPanel from "./components/RevisionPanel.jsx";
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } },
@@ -20,8 +21,8 @@ export default function App() {
   const [doc, setDoc] = useState(null);
   const [theme, setTheme] = useState(() => (store.get("rg-theme2", "light") === "dark" ? "dark" : "light"));
   const [demo, setDemoState] = useState(() => store.get("rg-mode", "demo") !== "live");
-  const [language, setLanguage] = useState("English");
-  const [resultLang, setResultLang] = useState("English");
+  const [language, setLanguage] = useState("en");
+  const [resultLang, setResultLang] = useState("en");
   const [clauses, setClauses] = useState(null);
   const [loading, setLoading] = useState(false);
   const [reading, setReading] = useState(false);
@@ -37,6 +38,7 @@ export default function App() {
   const [focus, setFocus] = useState(null);
   const [miss, setMiss] = useState("");
   const [chatKey, setChatKey] = useState(0);
+  const [acceptedRevision, setAcceptedRevision] = useState(null);
   const paneRef = useRef(null);
   const focusTimer = useRef(null);
 
@@ -55,6 +57,7 @@ export default function App() {
     clearTimeout(focusTimer.current);
     setDoc(null); setClauses(null); setActive(null); setMode("original");
     setTranslation(null); setTState("idle"); setError(""); setNotice("");
+    setAcceptedRevision(null);
     setFocus(null); setMiss(""); setTab("clauses"); setLoading(false);
     setChatKey((k) => k + 1);
   }
@@ -121,6 +124,9 @@ export default function App() {
   async function onAnalyze() {
     if (!doc) return;
     setError("");
+    if (demo && !["en", "es"].includes(language)) {
+      return setError("This language needs Live mode. The demo only includes English and Spanish examples.");
+    }
     if (demo && doc.text !== SAMPLE_TEXT) {
       return setError("Demo mode only analyzes the sample NDA. Switch to Live to analyze your own document.");
     }
@@ -139,7 +145,7 @@ export default function App() {
   // Load the translation the first time a translated view is opened.
   useEffect(() => {
     if (!clauses || mode === "original" || tState !== "idle") return;
-    if (resultLang === "English") return setTState("none");
+    if (resultLang === "en") return setTState("none");
     setTState("loading");
     (demo ? demoTranslate(resultLang, text) : translate(text, resultLang))
       .then((t) => (t ? (setTranslation(t), setTState("done")) : setTState("none")))
@@ -202,6 +208,9 @@ export default function App() {
               <button role="tab" aria-selected={tab === "ask"} className={tab === "ask" ? "tab on" : "tab"} onClick={() => setTab("ask")}>
                 <Icon name="chat" size={16} /> Ask about your rights
               </button>
+              <button role="tab" aria-selected={tab === "revise"} className={tab === "revise" ? "tab on" : "tab"} onClick={() => setTab("revise")}>
+                Revise document
+              </button>
             </div>
             <div className="side-body" role="tabpanel">
               {tab === "clauses" && (
@@ -220,6 +229,12 @@ export default function App() {
                 <ChatPanel
                   key={chatKey} language={language} demo={demo}
                   document={{ text, pdf: doc.pdf }} onCite={onCite}
+                />
+              </div>
+              <div className="revision-wrap" hidden={tab !== "revise"}>
+                <RevisionPanel
+                  text={text} language={language} demo={demo}
+                  acceptedRevision={acceptedRevision} onAccept={setAcceptedRevision}
                 />
               </div>
             </div>
