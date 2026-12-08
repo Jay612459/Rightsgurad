@@ -25,7 +25,7 @@ export default function ClauseList({ clauses, matches, active, onSelect, languag
       </div>
       {clauses.map((c, i) =>
         filter !== "all" && c.risk !== filter ? null : (
-          <article key={i} id={`clause-${i}`} className={`clause ${active === i ? "active" : ""}`}>
+          <article key={i} id={`clause-${i}`} className={`clause risk-${c.risk || "low"} ${active === i ? "active" : ""}`}>
             <button className="clause-btn" onClick={() => onSelect(i)}>
               <span className="clause-head">
                 <span className={`badge ${c.risk || "low"}`}>{c.risk || "?"} risk</span>
