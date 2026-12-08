@@ -18,7 +18,7 @@ export default function App() {
   // The current document is shared by the viewer, analysis, and chat.
   // doc = { name, text, pdf (File or null), pageStarts: [] }
   const [doc, setDoc] = useState(null);
-  const [theme, setTheme] = useState(() => (store.get("rg-theme", "dark") === "light" ? "light" : "dark"));
+  const [theme, setTheme] = useState(() => (store.get("rg-theme2", "light") === "dark" ? "dark" : "light"));
   const [demo, setDemoState] = useState(() => store.get("rg-mode", "demo") !== "live");
   const [language, setLanguage] = useState("English");
   const [resultLang, setResultLang] = useState("English");
@@ -45,7 +45,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    store.set("rg-theme", theme);
+    store.set("rg-theme2", theme);
   }, [theme]);
 
   function setDemo(v) { setDemoState(v); store.set("rg-mode", v ? "demo" : "live"); }
