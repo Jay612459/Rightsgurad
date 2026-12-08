@@ -306,6 +306,15 @@ def extract_pdf_text(pdf_bytes: bytes) -> str:
     return extracted + "\f"
 
 
+def original_span(quote: str, text: str) -> str | None:
+    """Find `quote` in `text`, ignoring differences in whitespace. Returns the document's exact text or None."""
+    words = quote.split()
+    if not words:
+        return None
+    match = re.search(r"\s+".join(re.escape(word) for word in words), text)
+    return match.group(0) if match else None
+
+
 @app.post("/analyze")
 def analyze(req: AnalyzeRequest):
     if len(req.text.strip()) < 50:
@@ -329,8 +338,14 @@ Never invent or alter quoted text. If no relevant clause exists, return []."""
         risk = item.get("risk")
         explanation = item.get("explanation")
         # Exact substring validation protects the document highlighter from invented quotes.
-        if not isinstance(quote, str) or not quote or quote not in req.text:
+        if not isinstance(quote, str) or not quote:
             continue
+        if quote not in req.text:
+            # PDFs wrap lines mid-sentence, and the model returns the quote with single spaces.
+            # Accept a whitespace-only difference and return the document's own exact text.
+            quote = original_span(quote, req.text)
+            if quote is None:
+                continue
         if category not in CATEGORIES or risk not in RISKS or not isinstance(explanation, str):
             continue
         verified.append({
