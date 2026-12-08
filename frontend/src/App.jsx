@@ -233,7 +233,7 @@ export default function App() {
               </div>
               <div className="revision-wrap" hidden={tab !== "revise"}>
                 <RevisionPanel
-                  text={text} language={language} demo={demo}
+                  text={text} pageStarts={doc.pageStarts || []} language={language} demo={demo}
                   acceptedRevision={acceptedRevision} onAccept={setAcceptedRevision}
                 />
               </div>

@@ -57,8 +57,8 @@ export async function translate(text, language) {
 }
 
 // POST /revise {text, instruction, language} -> {revision}
-export async function revise(text, instruction, language) {
-  return (await postJson("/revise", { text, instruction, language })).revision || null;
+export async function revise(text, instruction, language, pageStarts = []) {
+  return (await postJson("/revise", { text, instruction, language, page_starts: pageStarts }));
 }
 
 // POST /chat -> {answer, sources: [{title, url, date}], confident}
