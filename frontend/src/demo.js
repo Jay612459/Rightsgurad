@@ -65,7 +65,7 @@ const CLAUSES = [
 export const DEMO_LANGUAGES = ["English", "Spanish"];
 
 export function demoAnalyze(language) {
-  const key = language === "Spanish" ? "es" : "en";
+  const key = language === "es" ? "es" : "en";
   return new Promise((resolve) =>
     setTimeout(
       () => resolve(CLAUSES.map((c) => ({
@@ -99,7 +99,7 @@ Este Acuerdo se celebra entre Northwind Labs Inc. ("la Empresa") y el empleado q
 // Returns the translated text, or null when demo mode has no translation for this input.
 export function demoTranslate(language, text) {
   return new Promise((resolve) =>
-    setTimeout(() => resolve(language === "Spanish" && text === SAMPLE_TEXT ? SAMPLE_ES : null), 500)
+    setTimeout(() => resolve(language === "es" && text === SAMPLE_TEXT ? SAMPLE_ES : null), 500)
   );
 }
 
@@ -131,9 +131,9 @@ const ANSWERS = [
 
 export function demoChat(question, language) {
   const hit = ANSWERS.find((a) => a.match.test(question));
-  const key = language === "Spanish" ? "es" : "en";
+  const key = language === "es" ? "es" : "en";
   const unsure = {
-    answer: language === "Spanish"
+    answer: language === "es"
       ? "No estoy seguro de esto. Las reglas pueden depender del estado y de los detalles de tu caso. Una organización de ayuda legal o un abogado con licencia puede revisarlo contigo."
       : "I'm not sure about this. The answer can depend on your state and the details of your case. A legal aid organization or a licensed attorney can review it with you.",
     sources: LEGAL_AID.map((s) => ({ ...s, date: "Demo data" })),

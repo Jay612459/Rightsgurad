@@ -1,0 +1,55 @@
+# RightsGuard capstone verification matrix
+
+This matrix records the repository verification and offline mocked run. Test inputs are synthetic; no live agreement or personal data was used. The eight-page fixture is generated in memory as text; PDF page extraction is tested with a mocked reader, not a physical PDF. Scenarios marked **NOT TESTABLE** still require a browser, a real Gemini request, or human review. **MISSING** means the capability or baseline is absent from the current repository.
+
+## Synthetic fixture for the team to execute
+
+Prepare a synthetic eight-page employment agreement, `RG-SYN-01`, and a matching pasted-text version. Put the following distinct terms on separate pages and include irrelevant filler between them:
+
+- Page 1: title and parties.
+- Page 2, Section 4: written resignation notice is required at least **30 days** before the last day.
+- Page 4, Section 9: confidentiality duties exclude information that became public without a breach and information independently developed.
+- Page 6, Section 14: a **$2,500** charge applies only if the company proves a willful breach; it is not an automatic fee.
+- Page 8, Section 22: the agreement ends **June 30, 2030**, unless extended in a writing signed by both parties; verbal extensions do not count.
+
+The fixture is a test specification only. It was not run through the UI or Gemini in this pass.
+
+## Scenario results
+
+Status values: **PASS** = the specified offline check ran and passed; **FAIL** = repository behavior contradicts the expected result; **NOT TESTABLE** = the behavior needs a browser, backend runtime, Gemini, or human review unavailable in this pass; **MISSING** = the feature/baseline does not exist in the repository.
+
+| ID | Scenario and synthetic check | Expected result | Status | Evidence and remaining verification |
+|---|---|---|---|---|
+| 01 | Upload a selectable-text synthetic PDF for `RG-SYN-01`; check the file is accepted, text appears, and the document can be analyzed. | PDF upload, extraction, and analysis complete without changing the original text. | NOT TESTABLE | `App.loadFile` calls `readPdf`; `api.analyze` posts text. No browser test was run; backend runtime dependencies are incomplete. Use the synthetic PDF in the browser with Live mode. |
+| 02 | Paste the matching synthetic agreement text; analyze and ask a question about it. | Pasted text is retained and passed to analysis and document chat. | NOT TESTABLE | `UploadPanel` → `App.onPaste` → document state; `api.chat` sends `document_text`. No end-to-end UI test exists. Verify in browser using the text fixture. |
+| 03 | Feed eight synthetic pages through the PDF extraction function using a mocked reader, then chunk the extracted text. | Source page numbers survive extraction and chunking. | PASS | `test_pdf_page_delimiters_flow_into_page_numbered_chunks` passed; assertions identify Page 2 and Page 8. The real PDF parser and browser upload path remain untested. |
+| 04 | Ask for requirements, notice dates, restrictions, responsibilities, and deadlines from `RG-SYN-01`. | The answer identifies relevant items and cites their locations. | NOT TESTABLE | `/analyze` prompts for obligations/deadlines; document chat prompts for supported requirements/deadlines. No model output or accuracy measure was run. Review against the fixture’s expected terms. |
+| 05 | Check preservation of the 30-day notice period, $2,500 amount, and June 30, 2030 date in simplification/translation. | All values and their relation to the clause remain correct. | NOT TESTABLE | The prompts ask for plain-language explanations and meaning preservation, but no output comparison or numeric/date validation exists. Human-review synthetic outputs against the fixture. |
+| 06 | Check “only if,” “does not,” “unless,” and the public-information / independently-developed exceptions. | Conditions, exceptions, and negations are not dropped or reversed. | NOT TESTABLE | No terminology/exception guard or preservation evaluation is present. Requires output review; no Gemini call was made. |
+| 07 | Mock analysis output with one exact clause quote and one invented quote. | Backend keeps the exact source quote and drops the invented quote. | PASS | `test_analysis_keeps_exact_source_quote_and_drops_invented_quote` passed. Browser highlighting/navigation remains untested. |
+| 08 | Ask a synthetic answerable document question with a mocked model response. | Only retrieved excerpts are supplied; a valid cited response is returned. | PASS | `test_mocked_rag_chat_cites_retrieved_supporting_page_chunks` passed. This verifies the retrieval/citation contract with a mock, not Gemini answer quality. |
+| 09 | Exercise unsupported questions with a mocked `supported=false` payload and with zero lexical retrieval. | Both paths abstain without citations; no-retrieval skips generation. | PASS | `test_model_unsupported_payload_abstains_without_citations` and `test_no_retrieval_abstains_without_calling_model` passed. Real model abstention remains untested. |
+| 10 | Ask one question requiring both the Page 2 notice rule and Page 8 extension rule, with filler pages between them. | Both distant evidence sections are retrieved. | PASS | `test_long_document_retrieves_evidence_from_distant_pages` passed and found Page 2 / Page 8 chunks. This tests lexical retrieval on the synthetic fixture only. |
+| 11 | Ask a synthetic question whose answer is in both distant sections; inspect backend references and the exact text paired with each cited ID. | Citations identify the chunks containing the corresponding supporting text. | PASS | `test_mocked_rag_chat_cites_retrieved_supporting_page_chunks` passed: the mocked response cites both page locators, and assertions check each citation’s own retrieved text for its relevant synthetic fact. UI citation clicks remain untested. |
+| 12 | Ask about a section in pasted text and inspect the section/line reference action. | Citation locator identifies the correct section or text-line region. | NOT TESTABLE | `chunk_document` records section or text-line locators; `locateCitation` maps them heuristically. No test establishes correct mapping for repeated headings or line breaks. |
+| 13 | Check a mocked answer and citations against the supporting text in each cited retrieved chunk. | Mocked claims map to evidence in their own cited chunks. | PASS | The synthetic citation test checks Page 2’s notice fact and Page 8’s extension fact within the respective cited chunk. This does not prove a live model’s claim-to-evidence entailment. |
+| 14 | Compare language codes in the UI selector with backend language mappings. | Every visible option maps to one accepted backend code, with English default. | PASS | In-memory source check found exact parity: **109 UI entries and 109 backend codes**, no differences. `App` defaults to `en`. This verifies mapping consistency only, not translation quality or live response success. |
+| 15 | Select a non-English language and compare a translation with the original synthetic legal terms. | Target language is used and dates, amounts, conditions, exceptions, and negations retain meaning. | NOT TESTABLE | `/translate` uses the selected language name in its prompt; no Gemini call or human-rated translation evidence exists. Test with a synthetic document and bilingual reviewers. |
+| 16 | Trigger deterministic non-English chat responses in Hindi and French, with Gemini mocked to return localized text. | Non-English deterministic responses request translation to the selected language; English/Spanish canned responses remain unchanged. | PASS | `test_hindi_noncompete_fallback_is_localized`, `test_french_deterministic_pressure_answer_is_localized`, and `test_english_and_spanish_canned_replies_do_not_call_model` passed. Translation quality still requires live/bilingual review. |
+| 17 | Pass an unknown language code to the backend language validator. | It raises HTTP 422 before model generation. | PASS | `test_unknown_language_is_rejected` passed. |
+| 18 | Post a synthetic natural-language revision request to `/revise` with Gemini mocked; verify the response is a preview and source input is unchanged. | Revision endpoint returns preview text without mutating the original request text; UI exposes a separate accept action. | PASS | `test_revision_http_endpoint_returns_mocked_preview` and `test_revision_request_uses_language_and_returns_separate_preview` passed; production build compiles the `RevisionPanel` accept flow. Actual browser acceptance and session behavior remain untested. |
+| 19 | Compare RAG against a question-only no-document baseline on notice, extension, combined distant evidence, and unsupported synthetic questions. | RAG recovers the three supported fixture cases with 1, 1, and 2 evidence cues; both paths abstain on the unsupported case. | PASS | `test_synthetic_rag_vs_question_only_no_rag_control` passed all four subcases. This deterministic oracle checks retrieval/context wiring only; it is not a Gemini quality, accuracy, or latency comparison. |
+| 20 | Have a participant complete upload, analyze, locate a clause, translate, ask a question, and inspect a citation. | Record task completion, errors, comprehension, and usability feedback. | NOT TESTABLE | No usability protocol, participant results, or browser check is present. Requires team-run browser session and recorded feedback using synthetic documents. |
+
+## Offline checks performed
+
+- **PASS:** Python AST syntax parse for `backend/main.py` and JSON parse for `backend/rights_sources.json`.
+- **PASS:** `PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s backend -p 'test_*.py' -v` ran 14 offline tests; all passed. The test harness stubs dotenv loading and the absent `google.genai` package, and mocks all model generation. No `.env` file was opened or printed.
+- **PASS:** UI/backend language mapping parity check (109 codes on each side).
+- **PASS:** `backend/requirements.txt` declares `google-genai`, the distribution providing the `google.genai` import. It is missing from this local runtime, so tests stub the import rather than install packages.
+- **PASS:** `npm run build -- --outDir /private/tmp/rightsguard-build-verify-20261208`; build artifacts were directed outside the repository, leaving `frontend/dist/` untouched.
+- The test suite uses standard `unittest`; `frontend/package.json` still has no frontend test script. No Gemini or other paid API was called.
+
+## Manual/live checks still needed
+
+Use only the synthetic fixture above. Browser checks still needed: PDF upload, paste flow, selecting and highlighting clauses, citation-click navigation, revision preview/accept, and confirmation that accepting keeps the original visible and unchanged. Live analysis/chat/translation/revision checks need the team to provide credentials privately and authorize those calls; do not put a key in this matrix. Bilingual reviewers are needed to judge meaning preservation and deterministic-message translation quality. No live or paid checks are represented as completed here.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 const FILTERS = ["all", "high", "medium", "low"];
-const RTL = ["Arabic", "Urdu", "Hebrew"];
+const RTL = ["ar", "ur", "iw", "fa", "ps", "dv", "ug"];
 const label = (c) => (c || "other").replace(/-/g, " ").replace(/^./, (ch) => ch.toUpperCase());
 
 export default function ClauseList({ clauses, matches, active, onSelect, language }) {

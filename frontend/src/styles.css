@@ -132,6 +132,15 @@ label { color: var(--muted); font-size: .88rem; }
 
 /* Chat */
 .chat-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.chat-wrap[hidden] { display: none; }
+.revision-wrap { display: flex; flex: 1; min-height: 0; overflow: auto; }
+.revision-wrap[hidden] { display: none; }
+.revision-panel { display: flex; flex-direction: column; gap: 10px; padding: 4px 2px; }
+.revision-panel .hint, .revision-panel .error { margin: 0; }
+.revision-panel textarea { width: 100%; min-height: 96px; padding: 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font: 14px/1.5 var(--sans); resize: vertical; }
+.revision-panel .revision-preview { min-height: 220px; white-space: pre-wrap; }
+.revision-result { display: flex; flex-direction: column; gap: 10px; }
+.revision-result h3 { margin: 6px 0 0; font: 600 1.05rem var(--serif); }
 .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .source-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .source-pick .hint { flex-basis: 100%; margin: 0; }

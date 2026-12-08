@@ -1,7 +1,38 @@
 import { useRef, useState } from "react";
 import Icon from "./Icons.jsx";
 
-export const LANGUAGES = ["English", "Spanish", "Vietnamese", "Nepali", "Hindi", "Chinese", "Arabic"];
+// Gemini's documented text-response languages. Keep option values as language
+// codes so the API receives an unambiguous target; labels stay readable.
+export const LANGUAGES = [
+  ["af", "Afrikaans"], ["sq", "Albanian"], ["am", "Amharic"], ["ar", "Arabic"],
+  ["hy", "Armenian"], ["as", "Assamese"], ["az", "Azerbaijani"], ["eu", "Basque"],
+  ["be", "Belarusian"], ["bn", "Bengali"], ["bs", "Bosnian"], ["bg", "Bulgarian"],
+  ["ca", "Catalan"], ["ceb", "Cebuano"], ["zh", "Chinese (Simplified or Traditional)"],
+  ["co", "Corsican"], ["hr", "Croatian"], ["cs", "Czech"], ["da", "Danish"],
+  ["dv", "Dhivehi"], ["nl", "Dutch"], ["en", "English"], ["eo", "Esperanto"],
+  ["et", "Estonian"], ["fil", "Filipino (Tagalog)"], ["fi", "Finnish"], ["fr", "French"],
+  ["fy", "Frisian"], ["gl", "Galician"], ["ka", "Georgian"], ["de", "German"],
+  ["el", "Greek"], ["gu", "Gujarati"], ["ht", "Haitian Creole"], ["ha", "Hausa"],
+  ["haw", "Hawaiian"], ["iw", "Hebrew"], ["hi", "Hindi"], ["hmn", "Hmong"],
+  ["hu", "Hungarian"], ["is", "Icelandic"], ["ig", "Igbo"], ["id", "Indonesian"],
+  ["ga", "Irish"], ["it", "Italian"], ["ja", "Japanese"], ["jv", "Javanese"],
+  ["kn", "Kannada"], ["kk", "Kazakh"], ["km", "Khmer"], ["ko", "Korean"],
+  ["kri", "Krio"], ["ku", "Kurdish"], ["ky", "Kyrgyz"], ["lo", "Lao"],
+  ["la", "Latin"], ["lv", "Latvian"], ["lt", "Lithuanian"], ["lb", "Luxembourgish"],
+  ["mk", "Macedonian"], ["mg", "Malagasy"], ["ms", "Malay"], ["ml", "Malayalam"],
+  ["mt", "Maltese"], ["mi", "Māori"], ["mr", "Marathi"], ["mni-Mtei", "Meiteilon (Manipuri)"],
+  ["mn", "Mongolian"], ["my", "Myanmar (Burmese)"], ["ne", "Nepali"], ["no", "Norwegian"],
+  ["ny", "Nyanja (Chichewa)"], ["or", "Odia (Oriya)"], ["ps", "Pashto"], ["fa", "Persian"],
+  ["pl", "Polish"], ["pt", "Portuguese"], ["pa", "Punjabi"], ["ro", "Romanian"],
+  ["ru", "Russian"], ["sm", "Samoan"], ["gd", "Scots Gaelic"], ["sr", "Serbian"],
+  ["st", "Sesotho"], ["sn", "Shona"], ["sd", "Sindhi"], ["si", "Sinhala (Sinhalese)"],
+  ["sk", "Slovak"], ["sl", "Slovenian"], ["so", "Somali"], ["es", "Spanish"],
+  ["su", "Sundanese"], ["sw", "Swahili"], ["sv", "Swedish"], ["tg", "Tajik"],
+  ["ta", "Tamil"], ["te", "Telugu"], ["th", "Thai"], ["tr", "Turkish"],
+  ["uk", "Ukrainian"], ["ur", "Urdu"], ["ug", "Uyghur"], ["uz", "Uzbek"],
+  ["vi", "Vietnamese"], ["cy", "Welsh"], ["xh", "Xhosa"], ["yi", "Yiddish"],
+  ["yo", "Yoruba"], ["zu", "Zulu"],
+];
 
 // Start screen: shown until a document is loaded.
 export default function UploadPanel({ language, setLanguage, busy, notice, dragging, onFile, onSample, onPaste }) {
@@ -34,7 +65,7 @@ export default function UploadPanel({ language, setLanguage, busy, notice, dragg
       <div className="start-row">
         <label htmlFor="lang-start">Explain in</label>
         <select id="lang-start" value={language} onChange={(e) => setLanguage(e.target.value)}>
-          {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
+          {LANGUAGES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
         </select>
       </div>
 

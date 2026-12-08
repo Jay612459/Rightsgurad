@@ -62,6 +62,9 @@ export default function ChatPanel({ language, demo, document: doc, onCite }) {
     setInput("");
     setBusy(true);
     try {
+      if (demo && !["en", "es"].includes(language)) {
+        throw new Error("This language needs Live mode. The demo only includes English and Spanish examples.");
+      }
       const r = demo ? await demoChat(q, language) : await chat(q, language, source === "document" ? doc : {});
       setMsgs((m) => [...m, { role: "bot", text: r.answer, sources: r.sources || [], confident: r.confident !== false, from: source }]);
     } catch (e) {
