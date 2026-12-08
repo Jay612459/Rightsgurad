@@ -85,25 +85,27 @@ class RevisionTests(unittest.TestCase):
             instruction="Make the wording clearer; keep the 30-day requirement.",
             language="en",
         )
-        with patch.object(api, "gemini_text", return_value="Synthetic clearer clause: provide written notice 30 days before termination.") as generate:
+        response = {"edits": [{"source_text": "written notice is due 30 days before termination", "replacement": "written notice is due 45 days before termination", "context": "written notice is due 30 days before termination"}], "skipped": []}
+        with patch.object(api, "gemini_text", return_value=json.dumps(response)) as generate:
             result = api.revise(request)
         self.assertIn("revision", result)
         self.assertNotEqual(result["revision"], original)
         self.assertEqual(request.text, original)  # request source is not mutated
-        self.assertIn("Make the wording clearer", generate.call_args.args[1])
-        self.assertIn("Preserve all dates, amounts, duties, conditions, exceptions, negations", generate.call_args.args[1])
+        self.assertIn("Make the wording clearer", generate.call_args.args[0])
+        self.assertIn("Preserve the source language", generate.call_args.args[0])
 
     def test_revision_http_endpoint_returns_mocked_preview(self):
         client = TestClient(api.app)
-        with patch.object(api, "gemini_text", return_value="Synthetic revised draft") as generate:
+        with patch.object(api, "gemini_text", return_value=json.dumps({"edits": [], "skipped": []})) as generate:
             response = client.post("/revise", json={
                 "text": "Original synthetic clause with a 30-day deadline.",
                 "instruction": "Make this sentence clearer.",
                 "language": "en",
             })
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"revision": "Synthetic revised draft"})
-        self.assertIn("Make this sentence clearer", generate.call_args.args[1])
+        self.assertEqual(response.json()["revision"], "Original synthetic clause with a 30-day deadline.")
+        self.assertEqual(response.json()["coverage"]["locations_changed"], 0)
+        self.assertIn("Make this sentence clearer", generate.call_args.args[0])
 
     def test_revision_validation_happens_before_generation(self):
         with patch.object(api, "gemini_text", side_effect=AssertionError("must not generate")):
@@ -113,6 +115,79 @@ class RevisionTests(unittest.TestCase):
             with self.assertRaises(api.HTTPException) as size_error:
                 api.revise(api.RevisionRequest(text="x" * (api.MAX_REVISION_CHARS + 1), instruction="clarify"))
             self.assertEqual(size_error.exception.status_code, 413)
+
+    def test_63_page_revision_scans_clustered_and_distant_occurrences(self):
+        pages = [f"Section {i}: Filler\nUnrelated synthetic page {i}." for i in range(1, 64)]
+        pages[8] = "Section 9: Notice\nChange notice from 30 days applies to termination.\nA second termination notice from 30 days applies here.\nThe security deposit is $30 and remains unchanged."
+        pages[51] = "Section 52: Termination\nAnother termination notice from 30 days applies here.\nThe filing fee is $30 and remains unchanged."
+        original = "\f".join(pages) + "\f"
+        changed_phrases = [
+            "Change notice from 30 days applies to termination.",
+            "A second termination notice from 30 days applies here.",
+            "Another termination notice from 30 days applies here.",
+        ]
+
+        def mock_model(prompt, instruction, max_tokens=4000):
+            source = prompt.split("SOURCE TEXT:\n", 1)[1]
+            found = [phrase for phrase in changed_phrases if phrase in source]
+            return json.dumps({"edits": [{"source_text": phrase, "replacement": phrase.replace("30 days", "45 days"), "context": phrase} for phrase in found], "skipped": []})
+
+        with patch.object(api, "gemini_text", side_effect=mock_model) as generate:
+            result = api.revise(api.RevisionRequest(text=original, instruction="Change the termination notice period from 30 days to 45 days.", language="es"))
+        self.assertEqual(len(generate.call_args_list), 63)
+        self.assertEqual(result["coverage"]["pages_sections_checked"].__len__(), 63)
+        self.assertEqual(result["coverage"]["locations_found"], 3)
+        self.assertEqual(result["coverage"]["locations_changed"], 3)
+        self.assertIn("security deposit is $30", result["revision"])
+        self.assertIn("filing fee is $30", result["revision"])
+        self.assertEqual(original.count("30 days"), 3)
+        self.assertEqual([c["location"].split(",")[0] for c in result["changes"]], ["Page 9", "Page 9", "Page 52"])
+
+    def test_repeated_quote_requires_context_and_ambiguous_location_prompts_follow_up(self):
+        text = "Page 1\nThe amount is $30 in the deposit clause.\nThe amount is $30 in the filing clause."
+        response = {"edits": [{"source_text": "The amount is $30", "replacement": "The amount is $45"}],
+                    "skipped": [{"source_text": "The amount is $30", "reason": "Two unrelated amounts match.", "question": "Which clause should change?"}]}
+        with patch.object(api, "gemini_text", return_value=json.dumps(response)):
+            result = api.revise(api.RevisionRequest(text=text, instruction="Change the relevant amount."))
+        self.assertEqual(result["revision"], text)
+        self.assertEqual(result["coverage"]["locations_changed"], 0)
+        self.assertEqual(result["follow_up"], "Which clause should change?")
+
+    def test_overlapping_proposals_are_skipped_with_follow_up(self):
+        text = "Section 4: Notice\nWritten notice is due within 30 days."
+        response = {"edits": [
+            {"source_text": "Written notice is due within 30 days", "replacement": "Notice is due within 45 days", "context": "Written notice is due within 30 days"},
+            {"source_text": "within 30 days", "replacement": "within 60 days", "context": "Written notice is due within 30 days"},
+        ], "skipped": []}
+        with patch.object(api, "gemini_text", return_value=json.dumps(response)):
+            result = api.revise(api.RevisionRequest(text=text, instruction="Change the notice period."))
+        self.assertEqual(result["coverage"]["locations_found"], 2)
+        self.assertEqual(result["coverage"]["locations_changed"], 1)
+        self.assertIsNotNone(result["follow_up"])
+        self.assertIn("within 45 days", result["revision"])
+        self.assertNotIn("within 60 days", result["revision"])
+
+    def test_unique_match_and_no_match_are_reported_without_mutating_source(self):
+        source = "Section 2: Notice\nGive written notice within 30 days."
+        response = {"edits": [{"source_text": "written notice within 30 days", "replacement": "written notice within 45 days", "context": "written notice within 30 days"}], "skipped": []}
+        with patch.object(api, "gemini_text", return_value=json.dumps(response)):
+            one = api.revise(api.RevisionRequest(text=source, instruction="Change notice to 45 days."))
+        self.assertEqual(one["coverage"]["locations_changed"], 1)
+        self.assertIn("within 45 days", one["revision"])
+        self.assertEqual(source, "Section 2: Notice\nGive written notice within 30 days.")
+        with patch.object(api, "gemini_text", return_value=json.dumps({"edits": [], "skipped": []})):
+            zero = api.revise(api.RevisionRequest(text=source, instruction="Change the arbitration venue."))
+        self.assertEqual(zero["coverage"]["locations_found"], 0)
+        self.assertEqual(zero["revision"], source)
+        self.assertIsNotNone(zero["follow_up"])
+
+    def test_supplied_pdf_page_offsets_are_used_for_change_locations(self):
+        source = "Cover\n\nSection 7: Payment\nInvoice due in 30 days.\n\nSection 8: Term\nEnds in June."
+        starts = [0, source.index("Section 7"), source.index("Section 8")]
+        response = {"edits": [{"source_text": "Invoice due in 30 days", "replacement": "Invoice due in 45 days", "context": "Invoice due in 30 days"}], "skipped": []}
+        with patch.object(api, "gemini_text", return_value=json.dumps(response)):
+            result = api.revise(api.RevisionRequest(text=source, instruction="Change invoice timing.", page_starts=starts))
+        self.assertEqual(result["changes"][0]["location"], "Page 2, Section: Section 7: Payment")
 
 
 class RetrievalAndCitationTests(unittest.TestCase):

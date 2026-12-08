@@ -230,6 +230,8 @@ label { color: var(--muted); font-size: .88rem; }
 .revision-panel .revision-preview { min-height: 220px; white-space: pre-wrap; }
 .revision-result { display: flex; flex-direction: column; gap: 10px; }
 .revision-result h3 { margin: 6px 0 0; font: 600 1.05rem var(--serif); }
+.revision-change { padding: 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); overflow-wrap: anywhere; }
+.revision-change p { margin: 6px 0 0; }
 .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .source-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 .source-pick .hint { flex-basis: 100%; margin: 0; }
