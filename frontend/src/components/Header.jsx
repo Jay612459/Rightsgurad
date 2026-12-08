@@ -1,7 +1,7 @@
 import Logo from "./Logo.jsx";
 import Icon from "./Icons.jsx";
 
-export default function Header({ demo, setDemo, conn, onCheck, hasDoc, onReset, apiBase }) {
+export default function Header({ demo, setDemo, conn, onCheck, hasDoc, onReset, apiBase, theme, setTheme }) {
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -17,6 +17,14 @@ export default function Header({ demo, setDemo, conn, onCheck, hasDoc, onReset, 
               {conn === "ok" ? "Connected" : conn === "checking" ? "Checking..." : conn === "down" ? "Not reachable" : "Check connection"}
             </button>
           )}
+          <button
+            className="icon-btn"
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            title={theme === "dark" ? "Light theme" : "Dark theme"}
+          >
+            <Icon name={theme === "dark" ? "sun" : "moon"} size={18} />
+          </button>
           {hasDoc && (
             <button className="btn" onClick={onReset}>
               <Icon name="reset" size={16} /> New document
