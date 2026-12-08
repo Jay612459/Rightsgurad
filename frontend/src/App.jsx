@@ -19,6 +19,7 @@ export default function App() {
   // The current document is shared by the viewer, analysis, and chat.
   // doc = { name, text, pdf (File or null), pageStarts: [] }
   const [doc, setDoc] = useState(null);
+  const [theme, setTheme] = useState(() => (store.get("rg-theme2", "light") === "dark" ? "dark" : "light"));
   const [demo, setDemoState] = useState(() => store.get("rg-mode", "demo") !== "live");
   const [language, setLanguage] = useState("en");
   const [resultLang, setResultLang] = useState("en");
@@ -43,6 +44,11 @@ export default function App() {
 
   const text = doc ? doc.text : "";
   const matches = useMemo(() => (clauses || []).map((c) => findQuote(text, c.quote)), [clauses, text]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    store.set("rg-theme2", theme);
+  }, [theme]);
 
   function setDemo(v) { setDemoState(v); store.set("rg-mode", v ? "demo" : "live"); }
 
@@ -170,7 +176,7 @@ export default function App() {
     <>
       <Header
         demo={demo} setDemo={setDemo} conn={conn} onCheck={checkConnection}
-        hasDoc={Boolean(doc)} onReset={resetAll} apiBase={API_BASE}
+        hasDoc={Boolean(doc)} onReset={resetAll} apiBase={API_BASE} theme={theme} setTheme={setTheme}
       />
       <div className="notice" role="note">
         <div className="notice-inner">
